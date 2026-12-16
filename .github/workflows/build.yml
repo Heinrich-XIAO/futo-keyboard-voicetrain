@@ -40,10 +40,28 @@ jobs:
         run: |
           apk="$(find build -name '*.apk' | head -n 1)"
           test -n "$apk"
+          notes="Built from $GITHUB_SHA by run $GITHUB_RUN_NUMBER."
+          if [ "$GITHUB_REF_NAME" = main ]; then
+            # main: one normal, versioned release per build, so Obtainium
+            # (which skips prereleases by default) sees each build as an update.
+            tag="v$GITHUB_RUN_NUMBER"
+            out="futo-keyboard-voicetrain.apk"
+            cp "$apk" "$out"
+            if gh release view "$tag" > /dev/null 2>&1; then
+              gh release upload "$tag" "$out" --clobber
+            else
+              gh release create "$tag" "$out" --target "$GITHUB_SHA" --latest --title "FUTO Keyboard voicetrain $GITHUB_RUN_NUMBER" --notes "$notes"
+            fi
+            # Keep only the newest 2 v<number> releases, by number.
+            old="$(gh release list --limit 1000 --json tagName --jq '.[].tagName' | grep -E '^v[0-9]+$' | sort -t v -k 2 -n -r | tail -n +3 || true)"
+            for t in $old; do
+              gh release delete "$t" --cleanup-tag -y || echo "could not delete $t"
+            done
+            exit 0
+          fi
           out="keyboard-${GITHUB_REF_NAME//\//-}.apk"
           cp "$apk" "$out"
           tag="apk-${GITHUB_REF_NAME//\//-}"
-          notes="Built from $GITHUB_SHA by run $GITHUB_RUN_NUMBER."
           if gh release view "$tag" > /dev/null 2>&1; then
             gh release edit "$tag" --notes "$notes"
           else
