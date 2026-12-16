@@ -37,6 +37,7 @@ import org.futo.voiceinput.shared.types.Language
 import org.futo.voiceinput.shared.types.MagnitudeState
 import org.futo.voiceinput.shared.types.ModelInferenceCallback
 import org.futo.voiceinput.shared.types.ModelLoader
+import org.futo.voiceinput.shared.types.RecognitionResult
 import org.futo.voiceinput.shared.ui.MicrophoneDeviceState
 import org.futo.voiceinput.shared.whisper.DecodingConfiguration
 import org.futo.voiceinput.shared.whisper.ModelManager
@@ -551,28 +552,29 @@ class AudioRecognizer(
         val floatArray = floatSamples.array().sliceArray(0 until floatSamples.position())
 
         yield()
-        val outputText = try {
+        val output = try {
              modelRunner.run(
                 floatArray,
                 settings.modelRunConfiguration,
                 settings.decodingConfiguration,
                 runnerCallback
-            ).trim()
+            )
         }catch(e: InferenceCancelledException) {
             yield()
             return
         }
 
-        val text = when {
-            isBlankResult(outputText) -> ""
-            else -> outputText
+        val outputText = output.text.trim()
+        val result = when {
+            isBlankResult(outputText) -> RecognitionResult("", emptyList(), floatArray)
+            else -> RecognitionResult(outputText, output.tokens, floatArray)
         }
 
         yield()
         lifecycleScope.launch {
             withContext(Dispatchers.Main) {
                 yield()
-                listener.finished(text)
+                listener.finished(result)
             }
         }
     }

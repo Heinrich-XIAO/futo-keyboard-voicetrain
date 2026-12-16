@@ -57,7 +57,7 @@ static jlong WhisperGGML_openFromBuffer(JNIEnv *env, jclass clazz, jobject buffe
     return reinterpret_cast<jlong>(state);
 }
 
-static jstring WhisperGGML_infer(JNIEnv *env, jobject instance, jlong handle, jfloatArray samples_array, jstring prompt, jobjectArray languages, jobjectArray bail_languages, jint decoding_mode, jboolean suppress_non_speech_tokens) {
+static jobjectArray WhisperGGML_infer(JNIEnv *env, jobject instance, jlong handle, jfloatArray samples_array, jstring prompt, jobjectArray languages, jobjectArray bail_languages, jint decoding_mode, jboolean suppress_non_speech_tokens) {
     AKLOGI("Attempting to infer model...");
 
     auto *state = reinterpret_cast<WhisperModelState *>(handle);
@@ -211,14 +211,23 @@ static jstring WhisperGGML_infer(JNIEnv *env, jobject instance, jlong handle, jf
     whisper_print_timings(state->context);
 
     std::string output = "";
+    std::vector<std::string> token_texts;
+    std::vector<jfloat> token_probs;
     const int n_segments = whisper_full_n_segments(state->context);
+    // Special and timestamp tokens all have ids at or above end-of-text.
+    const whisper_token first_special_token = whisper_token_eot(state->context);
 
     for (int i = 0; i < n_segments; i++) {
         auto seg = std::string(whisper_full_get_segment_text(state->context, i));
         if(seg == " you" && i == n_segments - 1) continue;
         output.append(seg);
 
-        //AKLOGI("Final segment [%d]: %s", i, seg.c_str());
+        const int n_tokens = whisper_full_n_tokens(state->context, i);
+        for (int j = 0; j < n_tokens; j++) {
+            if(whisper_full_get_token_id(state->context, i, j) >= first_special_token) continue;
+            token_texts.emplace_back(whisper_full_get_token_text(state->context, i, j));
+            token_probs.push_back(whisper_full_get_token_p(state->context, i, j));
+        }
     }
 
     if(std::find(forbidden_languages.begin(),
@@ -231,8 +240,29 @@ static jstring WhisperGGML_infer(JNIEnv *env, jobject instance, jlong handle, jf
         output = "<>CANCELLED<> flag";
     }
 
-    jstring jstr = string2jstring(env, output.c_str());
-    return jstr;
+    if(output.rfind("<>CANCELLED<>", 0) == 0) {
+        token_texts.clear();
+        token_probs.clear();
+    }
+
+    const auto n_kept = (jsize)token_texts.size();
+    jobjectArray jtoken_texts = env->NewObjectArray(n_kept, env->FindClass("java/lang/String"), nullptr);
+    for (jsize i = 0; i < n_kept; i++) {
+        // string2jstring leaves several local refs behind, so give each token its own frame.
+        env->PushLocalFrame(16);
+        jobject jtext = env->PopLocalFrame(string2jstring(env, token_texts[i].c_str()));
+        env->SetObjectArrayElement(jtoken_texts, i, jtext);
+        env->DeleteLocalRef(jtext);
+    }
+
+    jfloatArray jtoken_probs = env->NewFloatArray(n_kept);
+    env->SetFloatArrayRegion(jtoken_probs, 0, n_kept, token_probs.data());
+
+    jobjectArray result = env->NewObjectArray(3, env->FindClass("java/lang/Object"), nullptr);
+    env->SetObjectArrayElement(result, 0, string2jstring(env, output.c_str()));
+    env->SetObjectArrayElement(result, 1, jtoken_texts);
+    env->SetObjectArrayElement(result, 2, jtoken_probs);
+    return result;
 }
 
 static void WhisperGGML_close(JNIEnv *env, jclass clazz, jlong handle) {
@@ -263,7 +293,7 @@ static const JNINativeMethod sMethods[] = {
         },
         {
                 const_cast<char *>("inferNative"),
-                const_cast<char *>("(J[FLjava/lang/String;[Ljava/lang/String;[Ljava/lang/String;IZ)Ljava/lang/String;"),
+                const_cast<char *>("(J[FLjava/lang/String;[Ljava/lang/String;[Ljava/lang/String;IZ)[Ljava/lang/Object;"),
                 reinterpret_cast<void *>(WhisperGGML_infer)
         },
         {

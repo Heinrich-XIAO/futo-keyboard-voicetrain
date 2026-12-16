@@ -22,6 +22,7 @@ import org.futo.voiceinput.shared.types.AudioRecognizerListener
 import org.futo.voiceinput.shared.types.InferenceState
 import org.futo.voiceinput.shared.types.Language
 import org.futo.voiceinput.shared.types.MagnitudeState
+import org.futo.voiceinput.shared.types.RecognitionResult
 import org.futo.voiceinput.shared.ui.InnerRecognize
 import org.futo.voiceinput.shared.ui.MicrophoneDeviceState
 import org.futo.voiceinput.shared.ui.PartialDecodingResult
@@ -64,7 +65,7 @@ interface RecognizerViewListener {
 
     fun recordingStarted(device: MicrophoneDeviceState)
 
-    fun finished(result: String)
+    fun finished(result: RecognitionResult)
 
     fun partialResult(result: String)
 
@@ -164,7 +165,7 @@ class RecognizerView(
             listener.cancelled()
         }
 
-        override fun finished(result: String) {
+        override fun finished(result: RecognitionResult) {
             listener.finished(result)
         }
 

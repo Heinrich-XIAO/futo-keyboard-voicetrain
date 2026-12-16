@@ -4,6 +4,8 @@ import androidx.annotation.Keep
 import kotlinx.coroutines.DelicateCoroutinesApi
 import kotlinx.coroutines.newSingleThreadContext
 import kotlinx.coroutines.withContext
+import org.futo.voiceinput.shared.types.InferenceOutput
+import org.futo.voiceinput.shared.types.TranscriptToken
 import java.nio.Buffer
 
 @OptIn(DelicateCoroutinesApi::class)
@@ -50,13 +52,14 @@ class WhisperGGML(
         decodingMode: DecodingMode,
         suppressNonSpeechTokens: Boolean,
         partialResultCallback: (String) -> Unit
-    ): String = withContext(inferenceContext) {
+    ): InferenceOutput = withContext(inferenceContext) {
         if(handle == 0L) {
             throw IllegalStateException("WhisperGGML has already been closed, cannot infer")
         }
         this@WhisperGGML.partialResultCallback = partialResultCallback
 
-        val result = inferNative(handle, samples, prompt, languages, bailLanguages, decodingMode.value, suppressNonSpeechTokens).trim()
+        val output = inferNative(handle, samples, prompt, languages, bailLanguages, decodingMode.value, suppressNonSpeechTokens)
+        val result = (output[0] as String).trim()
 
         if(result.contains("<>CANCELLED<>")) {
             if(result.contains("flag")) {
@@ -69,7 +72,12 @@ class WhisperGGML(
             }
 
         } else {
-            return@withContext result
+            val tokenTexts = output[1] as Array<*>
+            val tokenProbs = output[2] as FloatArray
+            return@withContext InferenceOutput(
+                text = result,
+                tokens = tokenTexts.indices.map { TranscriptToken(tokenTexts[it] as String, tokenProbs[it]) }
+            )
         }
     }
 
@@ -87,7 +95,7 @@ class WhisperGGML(
 
     private external fun openNative(path: String): Long
     private external fun openFromBufferNative(buffer: Buffer): Long
-    private external fun inferNative(handle: Long, samples: FloatArray, prompt: String, languages: Array<String>, bailLanguages: Array<String>, decodingMode: Int, suppressNonSpeechTokens: Boolean): String
+    private external fun inferNative(handle: Long, samples: FloatArray, prompt: String, languages: Array<String>, bailLanguages: Array<String>, decodingMode: Int, suppressNonSpeechTokens: Boolean): Array<Any>
     private external fun cancelNative(handle: Long)
     private external fun closeNative(handle: Long)
 }

@@ -7,6 +7,7 @@ import kotlinx.coroutines.launch
 import org.futo.voiceinput.shared.ggml.BailLanguageException
 import org.futo.voiceinput.shared.ggml.DecodingMode
 import org.futo.voiceinput.shared.ggml.InferenceCancelledException
+import org.futo.voiceinput.shared.types.InferenceOutput
 import org.futo.voiceinput.shared.types.InferenceState
 import org.futo.voiceinput.shared.types.Language
 import org.futo.voiceinput.shared.types.ModelInferenceCallback
@@ -53,7 +54,7 @@ class MultiModelRunner(
         runConfiguration: MultiModelRunConfiguration,
         decodingConfiguration: DecodingConfiguration,
         callback: ModelInferenceCallback
-    ): String = coroutineScope {
+    ): InferenceOutput = coroutineScope {
         callback.updateStatus(InferenceState.LoadingModel)
         val primaryModel = modelManager.obtainModel(runConfiguration.primaryModel)
 

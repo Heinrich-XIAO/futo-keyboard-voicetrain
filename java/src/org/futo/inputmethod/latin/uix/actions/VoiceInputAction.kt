@@ -55,6 +55,7 @@ import org.futo.voiceinput.shared.RecordingSettings
 import org.futo.voiceinput.shared.SoundPlayer
 import org.futo.voiceinput.shared.types.Language
 import org.futo.voiceinput.shared.types.ModelLoader
+import org.futo.voiceinput.shared.types.RecognitionResult
 import org.futo.voiceinput.shared.types.getLanguageFromWhisperString
 import org.futo.voiceinput.shared.ui.MicrophoneDeviceState
 import org.futo.voiceinput.shared.whisper.DecodingConfiguration
@@ -263,13 +264,13 @@ private class VoiceInputActionWindow(
         }
     }
 
-    override fun finished(result: String) {
+    override fun finished(result: RecognitionResult) {
         wasFinished = true
 
         manager.getLifecycleScope().launch(Dispatchers.Main) {
-            val sanitized = ModelOutputSanitizer.sanitize(result, inputTransaction.textContext)
+            val sanitized = ModelOutputSanitizer.sanitize(result.text, inputTransaction.textContext)
             inputTransaction.commit(sanitized)
-            manager.announce(result)
+            manager.announce(result.text)
             manager.closeActionWindow()
         }
     }
