@@ -1,12 +1,27 @@
 package org.futo.inputmethod.latin.uix.settings.pages
 
+import android.text.format.Formatter
 import android.view.inputmethod.InputMethodManager
+import android.widget.Toast
+import androidx.compose.foundation.layout.Row
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.core.content.getSystemService
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import org.futo.inputmethod.latin.R
 import org.futo.inputmethod.latin.uix.ANIMATE_BUBBLE
 import org.futo.inputmethod.latin.uix.AUDIO_FOCUS
@@ -14,12 +29,14 @@ import org.futo.inputmethod.latin.uix.CAN_EXPAND_SPACE
 import org.futo.inputmethod.latin.uix.DISALLOW_SYMBOLS
 import org.futo.inputmethod.latin.uix.ENABLE_SOUND
 import org.futo.inputmethod.latin.uix.PREFER_BLUETOOTH
+import org.futo.inputmethod.latin.uix.SAVE_DICTATIONS_FOR_TRAINING
 import org.futo.inputmethod.latin.uix.SYSTEM_VOICE_INPUT_PACKAGE
 import org.futo.inputmethod.latin.uix.USE_PERSONAL_DICT
 import org.futo.inputmethod.latin.uix.USE_SYSTEM_VOICE_INPUT
 import org.futo.inputmethod.latin.uix.USE_VAD_AUTOSTOP
 import org.futo.inputmethod.latin.uix.settings.DropDownPickerSettingItem
 import org.futo.inputmethod.latin.uix.settings.NavigationItemStyle
+import org.futo.inputmethod.latin.uix.settings.SettingItem
 import org.futo.inputmethod.latin.uix.settings.Tip
 import org.futo.inputmethod.latin.uix.settings.UserSetting
 import org.futo.inputmethod.latin.uix.settings.UserSettingsMenu
@@ -27,6 +44,8 @@ import org.futo.inputmethod.latin.uix.settings.useDataStore
 import org.futo.inputmethod.latin.uix.settings.useDataStoreValue
 import org.futo.inputmethod.latin.uix.settings.userSettingNavigationItem
 import org.futo.inputmethod.latin.uix.settings.userSettingToggleDataStore
+import org.futo.inputmethod.latin.voicetrain.VoiceTrainStats
+import org.futo.inputmethod.latin.voicetrain.VoiceTrainStore
 
 private val visibilityCheckNotSystemVoiceInput = @Composable {
     useDataStoreValue(USE_SYSTEM_VOICE_INPUT) == false
@@ -172,6 +191,19 @@ val VoiceInputMenu = UserSettingsMenu(
             setting = ANIMATE_BUBBLE
         ).copy(visibilityCheck = visibilityCheckNotSystemVoiceInput),
 
+        userSettingToggleDataStore(
+            title = R.string.voice_input_settings_save_dictations,
+            subtitle = R.string.voice_input_settings_save_dictations_subtitle,
+            setting = SAVE_DICTATIONS_FOR_TRAINING
+        ).copy(visibilityCheck = visibilityCheckNotSystemVoiceInput),
+
+        UserSetting(
+            name = R.string.voice_input_settings_training_data,
+            visibilityCheck = visibilityCheckNotSystemVoiceInput
+        ) {
+            TrainingDataSetting()
+        },
+
         userSettingNavigationItem(
             title = R.string.voice_input_settings_change_models,
             subtitle = R.string.voice_input_settings_change_models_subtitle,
@@ -181,3 +213,68 @@ val VoiceInputMenu = UserSettingsMenu(
         //}
     )
 )
+@Composable
+private fun TrainingDataSetting() {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    var stats by remember { mutableStateOf<VoiceTrainStats?>(null) }
+    var statsVersion by remember { mutableIntStateOf(0) }
+    var confirmingDelete by remember { mutableStateOf(false) }
+
+    LaunchedEffect(statsVersion) {
+        stats = withContext(Dispatchers.IO) { VoiceTrainStore.stats(context) }
+    }
+
+    val nothingToExport = stringResource(R.string.voice_input_settings_training_data_nothing_to_export)
+    SettingItem(
+        title = stringResource(R.string.voice_input_settings_training_data),
+        subtitle = stats?.let {
+            stringResource(
+                R.string.voice_input_settings_training_data_summary,
+                it.sampleCount,
+                Formatter.formatShortFileSize(context, it.totalBytes)
+            )
+        }
+    ) {
+        Row {
+            TextButton(onClick = {
+                scope.launch {
+                    val share = withContext(Dispatchers.IO) { VoiceTrainStore.export(context) }
+                    if (share == null) {
+                        Toast.makeText(context, nothingToExport, Toast.LENGTH_SHORT).show()
+                    } else {
+                        context.startActivity(share)
+                    }
+                }
+            }) {
+                Text(stringResource(R.string.voice_input_settings_training_data_export))
+            }
+            TextButton(onClick = { confirmingDelete = true }) {
+                Text(stringResource(R.string.voice_input_settings_training_data_delete))
+            }
+        }
+    }
+
+    if (confirmingDelete) {
+        AlertDialog(
+            onDismissRequest = { confirmingDelete = false },
+            text = { Text(stringResource(R.string.voice_input_settings_training_data_delete_confirm)) },
+            confirmButton = {
+                TextButton(onClick = {
+                    confirmingDelete = false
+                    scope.launch {
+                        withContext(Dispatchers.IO) { VoiceTrainStore.deleteAll(context) }
+                        statsVersion++
+                    }
+                }) {
+                    Text(stringResource(R.string.voice_input_settings_training_data_delete))
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { confirmingDelete = false }) {
+                    Text(stringResource(R.string.voice_input_settings_training_data_cancel))
+                }
+            }
+        )
+    }
+}

@@ -1,6 +1,9 @@
 package org.futo.inputmethod.latin.voicetrain
 
+import android.content.ClipData
 import android.content.Context
+import android.content.Intent
+import androidx.core.content.FileProvider
 import org.futo.voiceinput.shared.types.TranscriptToken
 import org.json.JSONArray
 import org.json.JSONObject
@@ -67,8 +70,8 @@ object VoiceTrainStore {
         directory(context)?.listFiles()?.forEach { it.delete() }
     }
 
-    /** Zips every sample into the cache dir and returns the zip, or null when there is nothing to export. */
-    fun export(context: Context): File? = onWriter {
+    /** Zips every sample into the cache dir and returns a share intent for it, or null when there is nothing to export. */
+    fun export(context: Context): Intent? = onWriter {
         val files = directory(context)?.listFiles()?.filter { !it.name.endsWith(".tmp") }.orEmpty()
         if (files.isEmpty()) return@onWriter null
 
@@ -81,10 +84,19 @@ object VoiceTrainStore {
                 out.closeEntry()
             }
         }
-        zip
+
+        val uri = FileProvider.getUriForFile(context, "${context.packageName}.voicetrain", zip)
+        val send = Intent(Intent.ACTION_SEND).apply {
+            type = "application/zip"
+            putExtra(Intent.EXTRA_STREAM, uri)
+            clipData = ClipData.newRawUri(null, uri)
+            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+        }
+        Intent.createChooser(send, null)
     }
 
-    const val EXPORT_DIR = "voicetrain-export"
+    // Must match the cache-path in res/xml/voicetrain_paths.xml.
+    private const val EXPORT_DIR = "voicetrain-export"
 
     private fun <T> onWriter(block: () -> T): T = writer.submit(Callable { block() }).get()
 
