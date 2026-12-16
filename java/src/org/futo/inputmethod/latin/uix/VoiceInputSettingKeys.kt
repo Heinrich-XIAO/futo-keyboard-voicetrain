@@ -73,3 +73,8 @@ val ANIMATE_BUBBLE = SettingsKey(
     key = booleanPreferencesKey("animate_bubble"),
     default = true
 )
+
+val SAVE_DICTATIONS_FOR_TRAINING = SettingsKey(
+    key = booleanPreferencesKey("save_dictations_for_training"),
+    default = true
+)

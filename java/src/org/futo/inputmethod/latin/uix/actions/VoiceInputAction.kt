@@ -195,6 +195,7 @@ private class VoiceInputActionWindow(
         recognizerView.start()
     }
 
+    private val dictationStart = manager.getDictationCapture().begin()
     private var inputTransaction = manager.createInputTransaction()
 
     @Composable
@@ -270,6 +271,7 @@ private class VoiceInputActionWindow(
         manager.getLifecycleScope().launch(Dispatchers.Main) {
             val sanitized = ModelOutputSanitizer.sanitize(result.text, inputTransaction.textContext)
             inputTransaction.commit(sanitized)
+            dictationStart?.let { manager.getDictationCapture().committed(it, result, sanitized) }
             manager.announce(result.text)
             manager.closeActionWindow()
         }

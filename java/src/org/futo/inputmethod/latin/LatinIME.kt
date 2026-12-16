@@ -92,6 +92,7 @@ import org.futo.inputmethod.latin.uix.theme.getThemeOption
 import org.futo.inputmethod.latin.uix.theme.orDefault
 import org.futo.inputmethod.latin.uix.theme.presets.DefaultDarkScheme
 import org.futo.inputmethod.latin.utils.JniUtils
+import org.futo.inputmethod.latin.voicetrain.DictationCapture
 import org.futo.inputmethod.updates.scheduleUpdateCheckingJob
 import org.futo.inputmethod.v2keyboard.ComputedKeyboardSize
 import org.futo.inputmethod.v2keyboard.FloatingKeyboardSize
@@ -201,6 +202,8 @@ class LatinIME : InputMethodServiceCompose(), LatinIMELegacy.SuggestionStripCont
     )
 
     val uixManager = UixManager(this)
+
+    val dictationCapture = DictationCapture(this)
 
     val sizingCalculator = KeyboardSizingCalculator(this, uixManager)
 
@@ -511,6 +514,7 @@ class LatinIME : InputMethodServiceCompose(), LatinIMELegacy.SuggestionStripCont
     private var destroying = false
     override fun onDestroy() {
         destroying = true
+        dictationCapture.onInputEnded()
         unregisterReceiver(unlockReceiver)
         stopJobs()
         viewModelStore.clear()
@@ -620,6 +624,7 @@ class LatinIME : InputMethodServiceCompose(), LatinIMELegacy.SuggestionStripCont
     override fun onStartInput(attribute: EditorInfo?, restarting: Boolean) {
         super.onStartInput(attribute, restarting)
         latinIMELegacy.onStartInput(attribute, restarting)
+        dictationCapture.onStartInput(attribute, restarting)
         uixManager.inputStarted(attribute)
         //imeManager.onStartInput() // TODO: Is this call needed or not?
     }
@@ -637,6 +642,7 @@ class LatinIME : InputMethodServiceCompose(), LatinIMELegacy.SuggestionStripCont
     override fun onFinishInputView(finishingInput: Boolean) {
         super.onFinishInputView(finishingInput)
         latinIMELegacy.onFinishInputView(finishingInput)
+        dictationCapture.onInputEnded()
         uixManager.onInputFinishing()
         imeManager.onFinishInput()
     }
@@ -644,6 +650,7 @@ class LatinIME : InputMethodServiceCompose(), LatinIMELegacy.SuggestionStripCont
     override fun onFinishInput() {
         super.onFinishInput()
         latinIMELegacy.onFinishInput()
+        dictationCapture.onInputEnded()
         uixManager.onInputFinishing()
     }
 
@@ -660,6 +667,7 @@ class LatinIME : InputMethodServiceCompose(), LatinIMELegacy.SuggestionStripCont
     override fun onWindowHidden() {
         super.onWindowHidden()
         latinIMELegacy.onWindowHidden()
+        dictationCapture.onInputEnded()
         uixManager.onInputFinishing()
     }
 
@@ -688,6 +696,8 @@ class LatinIME : InputMethodServiceCompose(), LatinIMELegacy.SuggestionStripCont
             candidatesStart,
             candidatesEnd
         )
+
+        dictationCapture.onSelectionChanged()
     }
 
     override fun onExtractedTextClicked() {

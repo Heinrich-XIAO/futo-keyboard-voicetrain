@@ -32,6 +32,7 @@ import org.futo.inputmethod.latin.uix.settings.SettingToggleSharedPrefs
 import org.futo.inputmethod.latin.uix.settings.UserSettingsMenu
 import org.futo.inputmethod.latin.uix.theme.ThemeOption
 import org.futo.inputmethod.latin.uix.utils.TextContext
+import org.futo.inputmethod.latin.voicetrain.DictationCapture
 import org.futo.inputmethod.v2keyboard.KeyboardSizingCalculator
 import java.util.Locale
 
@@ -57,6 +58,7 @@ interface KeyboardManagerForAction {
     fun getLifecycleScope(): LifecycleCoroutineScope
 
     fun createInputTransaction(): ActionInputTransaction
+    fun getDictationCapture(): DictationCapture
 
     fun typeText(v: String)
     fun typeTextSurroundedByWhitespace(v: String)
