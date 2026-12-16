@@ -1,5 +1,9 @@
 # FUTO Keyboard
 
+> **This is a modified copy of FUTO Keyboard.** It is not made or endorsed by FUTO. It is a personal, non-commercial hobby project, based on [futo-org/android-keyboard](https://github.com/futo-org/android-keyboard) at commit `0e47cdaf7932c4899d0860d24c619167b791e92a` and shared free of charge under the same [FUTO Source First License 1.1](LICENSE.md).
+>
+> What is changed: when "Save dictations for training" is on (Settings, Voice Input; on by default), the keyboard saves every dictation on the device as a WAV file and a JSON file. The JSON holds the transcript, a confidence for each word piece, the text around the dictation, and how you edited it afterwards. Nothing is uploaded. The files stay in the keyboard's own storage until you export or delete them from the same settings page. Password fields are skipped.
+
 The goal is to make a good modern keyboard that stays offline and doesn't spy on you. This keyboard is a fork of [LatinIME, The Android Open-Source Keyboard](https://android.googlesource.com/platform/packages/inputmethods/LatinIME), with significant changes made to it.
 
 Check out the [FUTO Keyboard website](https://keyboard.futo.tech/) for downloads and more information.
