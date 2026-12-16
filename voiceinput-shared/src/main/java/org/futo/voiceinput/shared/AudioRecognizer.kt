@@ -101,7 +101,7 @@ class AudioRecognizer(
     private val settings: AudioRecognizerSettings
 ) {
     private var isRecording = false
-    private var recorder: AudioRecord? = null
+    private var source: SampleSource? = null
 
     private val modelRunner = MultiModelRunner(modelManager)
 
@@ -217,11 +217,11 @@ class AudioRecognizer(
     }
 
     fun reset() {
-        recorder?.stop()
+        source?.stop()
         recorderJob?.cancel()
 
-        recorder?.release()
-        recorder = null
+        source?.release()
+        source = null
 
         modelJob?.cancel()
         isRecording = false
@@ -284,8 +284,6 @@ class AudioRecognizer(
             16000 * 2 * 5
         )
 
-        this.recorder = recorder
-
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
             recorder.setPreferredMicrophoneDirection(MicrophoneDirection.MIC_DIRECTION_TOWARDS_USER)
         }
@@ -309,7 +307,7 @@ class AudioRecognizer(
         return false
     }
 
-    private suspend fun recordingJob(recorder: AudioRecord, vad: VadModel?) {
+    private suspend fun recordingJob(source: SampleSource, vad: VadModel?) {
         var hasTalked = false
         var anyNoiseAtAll = false
 
@@ -330,7 +328,7 @@ class AudioRecognizer(
 
         while (isRecording) {
             yield()
-            val nRead = recorder.read(samples, 0, 1600, AudioRecord.READ_BLOCKING)
+            val nRead = source.read(samples, blocking = true)
             if (nRead <= 0) break
             yield()
 
@@ -421,9 +419,7 @@ class AudioRecognizer(
             // 100ms to process 100ms)
             while (true) {
                 yield()
-                val nRead2 = recorder.read(
-                    samples, 0, 1600, AudioRecord.READ_NON_BLOCKING
-                )
+                val nRead2 = source.read(samples, blocking = false)
                 if (nRead2 > 0) {
                     if (floatSamples.remaining() < nRead2 && !expandSpaceIfAllowed()) {
                         yield()
@@ -450,17 +446,16 @@ class AudioRecognizer(
     @Throws(SecurityException::class)
     private fun createRecorderAndJob(preferBluetoothMic: Boolean): MicrophoneDeviceState {
         isRecording = false
-        recorder?.stop()
+        source?.stop()
 
         val bluetoothInfo = setCommunicationDevice(preferBluetoothMic)
 
         val task = {
-            recorder?.release()
+            source?.release()
 
-            val recorder = createAudioRecorder()
-
-            recorder.startRecording()
-            this.recorder = recorder
+            val source = openSampleSource(context) { createAudioRecorder() }
+            this.source = source
+            source.start()
 
             isRecording = true
 
@@ -468,10 +463,10 @@ class AudioRecognizer(
                 withContext(Dispatchers.Default) {
                     if(useVAD) {
                         createVad().use { vad ->
-                            recordingJob(recorder, vad)
+                            recordingJob(source, vad)
                         }
                     } else {
-                        recordingJob(recorder, null)
+                        recordingJob(source, null)
                     }
                 }
             }
@@ -587,7 +582,7 @@ class AudioRecognizer(
         }
 
         isRecording = false
-        recorder?.stop()
+        source?.stop()
 
         listener.processing()
 
