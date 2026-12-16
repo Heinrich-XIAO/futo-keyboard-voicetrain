@@ -205,6 +205,12 @@ android {
         testApplicationId 'org.futo.inputmethod.latin.tests'
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         vectorDrawables.useSupportLibrary = false
+
+        if (project.hasProperty('abi')) {
+            ndk {
+                abiFilters project.property('abi')
+            }
+        }
     }
 
     bundle {
