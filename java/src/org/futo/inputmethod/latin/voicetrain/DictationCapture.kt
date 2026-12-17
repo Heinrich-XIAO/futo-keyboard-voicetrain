@@ -129,6 +129,7 @@ class DictationCapture(private val service: InputMethodService) {
             service,
             current.sample.copy(finalFieldText = current.snapshot, outcome = outcome)
         )
+        VoiceTrainUpload.sync(service)
     }
 
     private fun readFieldText(): String? {

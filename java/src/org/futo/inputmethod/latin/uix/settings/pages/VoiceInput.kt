@@ -3,10 +3,14 @@ package org.futo.inputmethod.latin.uix.settings.pages
 import android.text.format.Formatter
 import android.view.inputmethod.InputMethodManager
 import android.widget.Toast
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.TextField
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -15,9 +19,11 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
 import androidx.core.content.getSystemService
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -34,6 +40,7 @@ import org.futo.inputmethod.latin.uix.SYSTEM_VOICE_INPUT_PACKAGE
 import org.futo.inputmethod.latin.uix.USE_PERSONAL_DICT
 import org.futo.inputmethod.latin.uix.USE_SYSTEM_VOICE_INPUT
 import org.futo.inputmethod.latin.uix.USE_VAD_AUTOSTOP
+import org.futo.inputmethod.latin.uix.VOICETRAIN_UPLOAD_URL
 import org.futo.inputmethod.latin.uix.settings.DropDownPickerSettingItem
 import org.futo.inputmethod.latin.uix.settings.NavigationItemStyle
 import org.futo.inputmethod.latin.uix.settings.SettingItem
@@ -45,7 +52,9 @@ import org.futo.inputmethod.latin.uix.settings.useDataStoreValue
 import org.futo.inputmethod.latin.uix.settings.userSettingNavigationItem
 import org.futo.inputmethod.latin.uix.settings.userSettingToggleDataStore
 import org.futo.inputmethod.latin.voicetrain.VoiceTrainStats
+import org.futo.inputmethod.latin.voicetrain.UploadReport
 import org.futo.inputmethod.latin.voicetrain.VoiceTrainStore
+import org.futo.inputmethod.latin.voicetrain.VoiceTrainUpload
 
 private val visibilityCheckNotSystemVoiceInput = @Composable {
     useDataStoreValue(USE_SYSTEM_VOICE_INPUT) == false
@@ -204,6 +213,13 @@ val VoiceInputMenu = UserSettingsMenu(
             TrainingDataSetting()
         },
 
+        UserSetting(
+            name = R.string.voice_input_settings_upload_url,
+            visibilityCheck = visibilityCheckNotSystemVoiceInput
+        ) {
+            UploadUrlSetting()
+        },
+
         userSettingNavigationItem(
             title = R.string.voice_input_settings_change_models,
             subtitle = R.string.voice_input_settings_change_models_subtitle,
@@ -226,13 +242,15 @@ private fun TrainingDataSetting() {
     }
 
     val nothingToExport = stringResource(R.string.voice_input_settings_training_data_nothing_to_export)
+    val resources = LocalResources.current
     SettingItem(
         title = stringResource(R.string.voice_input_settings_training_data),
         subtitle = stats?.let {
             stringResource(
                 R.string.voice_input_settings_training_data_summary,
                 it.sampleCount,
-                Formatter.formatShortFileSize(context, it.totalBytes)
+                Formatter.formatShortFileSize(context, it.totalBytes),
+                it.uploadedCount
             )
         }
     ) {
@@ -248,6 +266,15 @@ private fun TrainingDataSetting() {
                 }
             }) {
                 Text(stringResource(R.string.voice_input_settings_training_data_export))
+            }
+            TextButton(onClick = {
+                scope.launch {
+                    val report = withContext(Dispatchers.IO) { VoiceTrainUpload.syncNow(context) }
+                    Toast.makeText(context, report.message(resources), Toast.LENGTH_LONG).show()
+                    statsVersion++
+                }
+            }) {
+                Text(stringResource(R.string.voice_input_settings_training_data_upload))
             }
             TextButton(onClick = { confirmingDelete = true }) {
                 Text(stringResource(R.string.voice_input_settings_training_data_delete))
@@ -275,6 +302,33 @@ private fun TrainingDataSetting() {
                     Text(stringResource(R.string.voice_input_settings_training_data_cancel))
                 }
             }
+        )
+    }
+}
+
+private fun UploadReport.message(resources: android.content.res.Resources): String = when (this) {
+    UploadReport.NotConfigured -> resources.getString(R.string.voice_input_settings_upload_not_configured)
+    is UploadReport.Done -> resources.getString(R.string.voice_input_settings_upload_done, sent)
+    is UploadReport.Failed -> resources.getString(R.string.voice_input_settings_upload_failed, sent, error)
+}
+
+@Composable
+private fun UploadUrlSetting() {
+    val stored = useDataStore(VOICETRAIN_UPLOAD_URL)
+    var text by remember { mutableStateOf<String?>(null) }
+
+    Column(modifier = Modifier.padding(16.dp, 8.dp)) {
+        Text(stringResource(R.string.voice_input_settings_upload_url))
+        Text(stringResource(R.string.voice_input_settings_upload_url_subtitle))
+        TextField(
+            value = text ?: stored.value,
+            onValueChange = {
+                text = it
+                stored.setValue(it.trim())
+            },
+            placeholder = { Text("https://script.google.com/macros/s/.../exec?token=...") },
+            singleLine = true,
+            modifier = Modifier.fillMaxWidth().padding(top = 8.dp)
         )
     }
 }

@@ -59,6 +59,7 @@ FUTO's payment code or licence notices.
 | `java/src/org/futo/inputmethod/latin/voicetrain/DictationCapture.kt` | The tracker. One pending sample at a time; reads the field while the user edits; finalizes on send, on leaving the field, or when the next dictation starts. |
 | `java/src/org/futo/inputmethod/latin/voicetrain/DictationOutcome.kt` | Pure Kotlin: the label and the extraction of the dictated region from the field text. Unit tests are in `tests-unit/`. |
 | `java/src/org/futo/inputmethod/latin/voicetrain/VoiceTrainStore.kt` | Writes the WAV and JSON files, and does export and delete. |
+| `java/src/org/futo/inputmethod/latin/voicetrain/VoiceTrainUpload.kt` | Sends finished samples to the Upload URL. A `<id>.uploaded` marker file records each one sent. The receiver is `server/voicetrain-drive.gs` (Apps Script, saves to Drive). |
 | `voiceinput-shared/.../SampleSource.kt` | Where audio comes from: the microphone, or a WAV file in debug builds (see testing). |
 | `native/jni/org_futo_voiceinput_WhisperGGML.cpp` | Returns the text plus each token and its probability. |
 | `java/src/org/futo/inputmethod/latin/uix/settings/pages/VoiceInput.kt` | The "Save dictations for training" switch and the Export and Delete all row. |

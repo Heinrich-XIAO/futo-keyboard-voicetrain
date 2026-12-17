@@ -1,12 +1,18 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="voice_input_settings_save_dictations">Save dictations for training</string>
-    <string name="voice_input_settings_save_dictations_subtitle">Keeps each dictation\'s audio, transcript and your corrections on this device. Password fields are never saved.</string>
+    <string name="voice_input_settings_save_dictations_subtitle">Keeps each dictation\'s audio, transcript and your corrections on this device, and sends them to the upload URL if one is set. Password fields are never saved.</string>
     <string name="voice_input_settings_training_data">Saved training data</string>
-    <string name="voice_input_settings_training_data_summary">%1$d samples, %2$s</string>
+    <string name="voice_input_settings_training_data_summary">%1$d samples, %2$s, %3$d uploaded</string>
     <string name="voice_input_settings_training_data_export">Export</string>
     <string name="voice_input_settings_training_data_delete">Delete all</string>
-    <string name="voice_input_settings_training_data_delete_confirm">Delete every saved dictation? This cannot be undone.</string>
+    <string name="voice_input_settings_training_data_delete_confirm">Delete every dictation saved on this device? This cannot be undone. Copies already uploaded stay on the server.</string>
     <string name="voice_input_settings_training_data_cancel">Cancel</string>
     <string name="voice_input_settings_training_data_nothing_to_export">No saved dictations to export</string>
+    <string name="voice_input_settings_training_data_upload">Upload now</string>
+    <string name="voice_input_settings_upload_url">Upload URL</string>
+    <string name="voice_input_settings_upload_url_subtitle">Finished dictations are sent here, including the token. Leave empty to keep them on this device.</string>
+    <string name="voice_input_settings_upload_not_configured">Set an upload URL first</string>
+    <string name="voice_input_settings_upload_done">Uploaded %1$d samples</string>
+    <string name="voice_input_settings_upload_failed">Uploaded %1$d, then failed: %2$s</string>
 </resources>

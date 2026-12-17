@@ -30,7 +30,7 @@ data class DictationSample(
     val outcome: DictationOutcome? = null
 )
 
-data class VoiceTrainStats(val sampleCount: Int, val totalBytes: Long)
+data class VoiceTrainStats(val sampleCount: Int, val uploadedCount: Int, val totalBytes: Long)
 
 /**
  * Owns the voicetrain folder. Every file operation runs on one writer thread, so the PENDING
@@ -62,8 +62,27 @@ object VoiceTrainStore {
         val files = directory(context)?.listFiles().orEmpty()
         VoiceTrainStats(
             sampleCount = files.count { it.name.endsWith(".json") },
+            uploadedCount = files.count { it.name.endsWith(UPLOADED_SUFFIX) },
             totalBytes = files.sumOf { it.length() }
         )
+    }
+
+    fun idsToUpload(context: Context): List<String> = onWriter {
+        val dir = directory(context) ?: return@onWriter emptyList()
+        finishedNotUploaded(dir.list().orEmpty().toList()) { id ->
+            runCatching { JSONObject(File(dir, "$id.json").readText()).optString("label") }.getOrNull()
+        }
+    }
+
+    /** The JSON text and WAV bytes of one sample, or null if it was deleted meanwhile. */
+    fun readForUpload(context: Context, id: String): Pair<String, ByteArray>? = onWriter {
+        val dir = directory(context) ?: return@onWriter null
+        runCatching { File(dir, "$id.json").readText() to File(dir, "$id.wav").readBytes() }.getOrNull()
+    }
+
+    fun markUploaded(context: Context, id: String) = onWriter {
+        val dir = directory(context) ?: return@onWriter
+        if (File(dir, "$id.json").exists()) File(dir, "$id$UPLOADED_SUFFIX").createNewFile()
     }
 
     fun deleteAll(context: Context) = onWriter {
@@ -72,7 +91,7 @@ object VoiceTrainStore {
 
     /** Zips every sample into the cache dir and returns a share intent for it, or null when there is nothing to export. */
     fun export(context: Context): Intent? = onWriter {
-        val files = directory(context)?.listFiles()?.filter { !it.name.endsWith(".tmp") }.orEmpty()
+        val files = directory(context)?.listFiles()?.filter { it.name.endsWith(".json") || it.name.endsWith(".wav") }.orEmpty()
         if (files.isEmpty()) return@onWriter null
 
         val exportDir = File(context.cacheDir, EXPORT_DIR).apply { deleteRecursively(); mkdirs() }

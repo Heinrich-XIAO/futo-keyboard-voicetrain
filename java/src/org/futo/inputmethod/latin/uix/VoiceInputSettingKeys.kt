@@ -2,6 +2,7 @@ package org.futo.inputmethod.latin.uix
 
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.intPreferencesKey
+import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.core.stringSetPreferencesKey
 
 val ENABLE_SOUND = SettingsKey(
@@ -77,4 +78,10 @@ val ANIMATE_BUBBLE = SettingsKey(
 val SAVE_DICTATIONS_FOR_TRAINING = SettingsKey(
     key = booleanPreferencesKey("save_dictations_for_training"),
     default = true
+)
+
+/** Where finished dictations are sent, token included. Empty keeps them on the device. */
+val VOICETRAIN_UPLOAD_URL = SettingsKey(
+    key = stringPreferencesKey("voicetrain_upload_url"),
+    default = ""
 )
