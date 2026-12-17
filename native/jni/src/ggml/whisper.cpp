@@ -776,6 +776,11 @@ struct whisper_decoder {
 };
 
 struct whisper_state {
+    // Text of the runner-up beams of the last whisper_full call, best first. Only kept when
+    // the audio fitted in one window, since later windows would overwrite earlier ones.
+    std::vector<std::string> alternatives;
+    int alternatives_windows = 0;
+
     int64_t t_sample_us = 0;
     int64_t t_encode_us = 0;
     int64_t t_decode_us = 0;
@@ -5033,6 +5038,8 @@ int whisper_full_with_state(
     auto & result_all = state->result_all;
 
     result_all.clear();
+    state->alternatives.clear();
+    state->alternatives_windows = 0;
     TIME_END(clearing)
 
     // TODO: Mel spectrogram can be passed from java code
@@ -5773,6 +5780,24 @@ int whisper_full_with_state(
                 }
 
                 WHISPER_PRINT_DEBUG("%s: best decoder = %d\n", __func__, best_decoder_id);
+
+                std::vector<std::pair<double, std::string>> ranked;
+                for (int j = 0; j < n_decoders_cur; ++j) {
+                    const auto & decoder = state->decoders[j];
+                    if (j == best_decoder_id || decoder.failed) continue;
+
+                    std::string text;
+                    for (int k = 0; k < decoder.sequence.result_len; ++k) {
+                        const whisper_token id = decoder.sequence.tokens[k].id;
+                        if (id >= whisper_token_eot(ctx)) continue;
+                        text += ctx->vocab.id_to_token.at(id);
+                    }
+                    ranked.emplace_back(decoder.sequence.score, text);
+                }
+                std::sort(ranked.begin(), ranked.end(), [](const auto & a, const auto & b) { return a.first > b.first; });
+
+                state->alternatives.clear();
+                for (const auto & r : ranked) state->alternatives.push_back(r.second);
             }
 
             // was the decoding successful for the current temperature?
@@ -5805,6 +5830,7 @@ int whisper_full_with_state(
         TIME_END(decoding)
         // output results through a user-provided callback
         TIME_START(output_results)
+        state->alternatives_windows++;
         {
             const auto & best_decoder = state->decoders[best_decoder_id];
 
@@ -6115,6 +6141,14 @@ const char * whisper_full_get_segment_text(struct whisper_context * ctx, int i_s
 
 int whisper_full_n_tokens_from_state(struct whisper_state * state, int i_segment) {
     return state->result_all[i_segment].tokens.size();
+}
+
+int whisper_full_n_alternatives(struct whisper_context * ctx) {
+    return ctx->state->alternatives_windows == 1 ? (int) ctx->state->alternatives.size() : 0;
+}
+
+const char * whisper_full_get_alternative_text(struct whisper_context * ctx, int i) {
+    return ctx->state->alternatives[i].c_str();
 }
 
 int whisper_full_n_tokens(struct whisper_context * ctx, int i_segment) {

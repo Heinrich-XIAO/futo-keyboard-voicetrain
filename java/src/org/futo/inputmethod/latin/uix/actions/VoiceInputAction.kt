@@ -1,6 +1,8 @@
 package org.futo.inputmethod.latin.uix.actions
 
 import android.content.Intent
+import org.futo.inputmethod.latin.uix.UNDERLINE_UNSURE_WORDS
+import org.futo.inputmethod.latin.voicetrain.UnsureWords
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
@@ -270,7 +272,12 @@ private class VoiceInputActionWindow(
 
         manager.getLifecycleScope().launch(Dispatchers.Main) {
             val sanitized = ModelOutputSanitizer.sanitize(result.text, inputTransaction.textContext)
-            inputTransaction.commit(sanitized)
+            val unsure = if (context.getSetting(UNDERLINE_UNSURE_WORDS)) {
+                UnsureWords.find(sanitized, result.alternatives)
+            } else {
+                emptyList()
+            }
+            inputTransaction.commit(sanitized, unsure)
             dictationStart?.let { manager.getDictationCapture().committed(it, result, sanitized) }
             manager.announce(result.text)
             manager.closeActionWindow()

@@ -80,6 +80,11 @@ val SAVE_DICTATIONS_FOR_TRAINING = SettingsKey(
     default = true
 )
 
+val UNDERLINE_UNSURE_WORDS = SettingsKey(
+    key = booleanPreferencesKey("underline_unsure_words"),
+    default = true
+)
+
 /** Where finished dictations are sent, token included. Empty keeps them on the device. */
 val VOICETRAIN_UPLOAD_URL = SettingsKey(
     key = stringPreferencesKey("voicetrain_upload_url"),

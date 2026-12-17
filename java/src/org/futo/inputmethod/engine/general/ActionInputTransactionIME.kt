@@ -1,6 +1,10 @@
 package org.futo.inputmethod.engine.general
 
+import android.text.SpannableString
+import android.text.Spanned
+import android.text.style.SuggestionSpan
 import android.view.inputmethod.EditorInfo
+import android.view.inputmethod.ExtractedTextRequest
 import org.futo.inputmethod.engine.IMEHelper
 import org.futo.inputmethod.engine.IMEInterface
 import org.futo.inputmethod.event.Event
@@ -13,6 +17,7 @@ import org.futo.inputmethod.latin.common.InputPointers
 import org.futo.inputmethod.latin.uix.ActionInputTransaction
 import org.futo.inputmethod.latin.uix.getSetting
 import org.futo.inputmethod.latin.uix.utils.TextContext
+import org.futo.inputmethod.latin.voicetrain.UnsureSpan
 import org.futo.inputmethod.v2keyboard.KeyboardLayoutSetV2
 
 class ActionInputTransactionIME(val helper: IMEHelper) : IMEInterface, ActionInputTransaction {
@@ -90,7 +95,7 @@ class ActionInputTransactionIME(val helper: IMEHelper) : IMEInterface, ActionInp
         (ic as? InputConnectionInternalComposingWrapper)?.send()
     }
 
-    override fun commit(text: String) {
+    override fun commit(text: String, unsure: List<UnsureSpan>) {
         if (isFinished) return
         helper.requestCursorUpdate()
         isFinished = true
@@ -100,11 +105,39 @@ class ActionInputTransactionIME(val helper: IMEHelper) : IMEInterface, ActionInp
         )
         helper.endInputTransaction(this)
         (ic as? InputConnectionInternalComposingWrapper)?.send()
+        if (unsure.isNotEmpty()) markUnsure(text, unsure)
+    }
+
+    /**
+     * Rewrites each unsure word with a SuggestionSpan, which the editor underlines and turns into
+     * a tap-to-replace menu. The wrapper above types only the changed characters, which would drop
+     * spans, so this goes back over the committed text on the plain connection.
+     */
+    private fun markUnsure(text: String, unsure: List<UnsureSpan>) {
+        val target = helper.getCurrentInputConnection() ?: return
+        val extracted = target.getExtractedText(ExtractedTextRequest(), 0) ?: return
+        if (extracted.selectionStart != extracted.selectionEnd) return
+        if (target.getTextBeforeCursor(text.length, 0)?.toString() != text) return
+
+        val cursor = extracted.startOffset + extracted.selectionStart
+        val base = cursor - text.length
+        target.beginBatchEdit()
+        for (span in unsure) {
+            val word = SpannableString(text.substring(span.start, span.end))
+            word.setSpan(
+                SuggestionSpan(helper.context, null, span.suggestions.toTypedArray(), SuggestionSpan.FLAG_EASY_CORRECT, null),
+                0, word.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE
+            )
+            target.setComposingRegion(base + span.start, base + span.end)
+            target.commitText(word, 1)
+        }
+        target.setSelection(cursor, cursor)
+        target.endBatchEdit()
     }
 
     override fun cancel() {
         helper.requestCursorUpdate()
-        commit(partialText)
+        commit(partialText, emptyList())
         (ic as? InputConnectionInternalComposingWrapper)?.send()
     }
 

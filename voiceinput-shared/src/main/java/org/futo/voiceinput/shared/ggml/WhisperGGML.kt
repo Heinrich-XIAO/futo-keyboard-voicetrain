@@ -76,7 +76,8 @@ class WhisperGGML(
             val tokenProbs = output[2] as FloatArray
             return@withContext InferenceOutput(
                 text = result,
-                tokens = tokenTexts.indices.map { TranscriptToken(tokenTexts[it] as String, tokenProbs[it]) }
+                tokens = tokenTexts.indices.map { TranscriptToken(tokenTexts[it] as String, tokenProbs[it]) },
+                alternatives = (output[3] as Array<*>).map { (it as String).trim() }
             )
         }
     }

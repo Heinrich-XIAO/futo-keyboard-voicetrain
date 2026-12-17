@@ -594,6 +594,10 @@ WHISPER_API const char * whisper_full_get_segment_text           (struct whisper
 WHISPER_API const char * whisper_full_get_segment_text_from_state(struct whisper_state * state, int i_segment);
 
 // Get number of tokens in the specified segment
+// Text of the other beams of the last beam search, best first. Empty for greedy decoding or audio over one window.
+WHISPER_API int          whisper_full_n_alternatives      (struct whisper_context * ctx);
+WHISPER_API const char * whisper_full_get_alternative_text(struct whisper_context * ctx, int i);
+
 WHISPER_API int whisper_full_n_tokens           (struct whisper_context * ctx, int i_segment);
 WHISPER_API int whisper_full_n_tokens_from_state(struct whisper_state * state, int i_segment);
 

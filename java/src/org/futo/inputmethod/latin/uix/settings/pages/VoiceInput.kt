@@ -39,6 +39,7 @@ import org.futo.inputmethod.latin.uix.SAVE_DICTATIONS_FOR_TRAINING
 import org.futo.inputmethod.latin.uix.SYSTEM_VOICE_INPUT_PACKAGE
 import org.futo.inputmethod.latin.uix.USE_PERSONAL_DICT
 import org.futo.inputmethod.latin.uix.USE_SYSTEM_VOICE_INPUT
+import org.futo.inputmethod.latin.uix.UNDERLINE_UNSURE_WORDS
 import org.futo.inputmethod.latin.uix.USE_VAD_AUTOSTOP
 import org.futo.inputmethod.latin.uix.VOICETRAIN_UPLOAD_URL
 import org.futo.inputmethod.latin.uix.settings.DropDownPickerSettingItem
@@ -198,6 +199,12 @@ val VoiceInputMenu = UserSettingsMenu(
             title = R.string.voice_input_settings_animate_bubble,
             subtitle = R.string.voice_input_settings_animate_bubble_subtitle,
             setting = ANIMATE_BUBBLE
+        ).copy(visibilityCheck = visibilityCheckNotSystemVoiceInput),
+
+        userSettingToggleDataStore(
+            title = R.string.voice_input_settings_underline_unsure,
+            subtitle = R.string.voice_input_settings_underline_unsure_subtitle,
+            setting = UNDERLINE_UNSURE_WORDS
         ).copy(visibilityCheck = visibilityCheckNotSystemVoiceInput),
 
         userSettingToggleDataStore(

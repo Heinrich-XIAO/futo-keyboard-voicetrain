@@ -23,6 +23,8 @@ data class DictationSample(
     val sampleRate: Int,
     val modelOutput: String,
     val tokens: List<TranscriptToken>,
+    /** The other beams' texts, best first. */
+    val alternatives: List<String>,
     val packageName: String,
     val insertion: DictationInsertion,
     val finalFieldText: String? = null,
@@ -161,6 +163,7 @@ object VoiceTrainStore {
                     put(JSONObject().put("text", token.text).put("p", token.p.toDouble()))
                 }
             })
+            put("alternatives", JSONArray(sample.alternatives))
             put("packageName", sample.packageName)
             put("textBefore", sample.insertion.textBefore)
             put("textAfter", sample.insertion.textAfter)

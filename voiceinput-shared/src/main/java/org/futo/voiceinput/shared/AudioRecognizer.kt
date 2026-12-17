@@ -562,7 +562,7 @@ class AudioRecognizer(
         val outputText = output.text.trim()
         val result = when {
             isBlankResult(outputText) -> RecognitionResult("", emptyList(), floatArray)
-            else -> RecognitionResult(outputText, output.tokens, floatArray)
+            else -> RecognitionResult(outputText, output.tokens, floatArray, output.alternatives)
         }
 
         yield()

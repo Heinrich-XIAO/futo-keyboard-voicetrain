@@ -1,6 +1,7 @@
 package org.futo.inputmethod.latin.uix
 
 import android.content.Context
+import org.futo.inputmethod.latin.voicetrain.UnsureSpan
 import android.graphics.Typeface
 import android.net.Uri
 import android.view.View
@@ -39,7 +40,8 @@ import java.util.Locale
 interface ActionInputTransaction {
     val textContext: TextContext
     fun updatePartial(text: String)
-    fun commit(text: String)
+    /** [unsure] are character ranges of [text] to underline, each with the words to offer instead. */
+    fun commit(text: String, unsure: List<UnsureSpan> = emptyList())
     fun cancel()
 }
 

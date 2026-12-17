@@ -10,8 +10,11 @@ normal use produces labeled data with real background noise.
 
 1. **Collect** (built, tested on an emulator): save every dictation as audio,
    transcript, per-token confidence and the user's edit.
-2. **Flag unsure words** (not built): underline low-confidence words and offer
-   alternatives on tap. Wait for real data before choosing the threshold.
+2. **Flag unsure words** (built): after a dictation, words where Whisper's
+   runner-up beams disagree with the best beam get a `SuggestionSpan`, which
+   standard text fields underline and turn into a tap-to-replace menu. No
+   confidence threshold is used yet: choose one from real data, then also flag
+   low-probability words that every beam agreed on.
 3. **Fine-tune** Whisper on the collected data, with label smoothing. The app
    shortens the audio window for short clips (`audio_ctx` in
    `native/jni/org_futo_voiceinput_WhisperGGML.cpp`), so a stock Whisper
@@ -61,7 +64,8 @@ FUTO's payment code or licence notices.
 | `java/src/org/futo/inputmethod/latin/voicetrain/VoiceTrainStore.kt` | Writes the WAV and JSON files, and does export and delete. |
 | `java/src/org/futo/inputmethod/latin/voicetrain/VoiceTrainUpload.kt` | Sends finished samples to the Upload URL. A `<id>.uploaded` marker file records each one sent. The receiver is `server/voicetrain-drive.gs` (Apps Script, saves to Drive). |
 | `voiceinput-shared/.../SampleSource.kt` | Where audio comes from: the microphone, or a WAV file in debug builds (see testing). |
-| `native/jni/org_futo_voiceinput_WhisperGGML.cpp` | Returns the text plus each token and its probability. |
+| `native/jni/org_futo_voiceinput_WhisperGGML.cpp` | Returns the text, each token and its probability, and the other beams' texts (kept by `whisper_full_n_alternatives` in `native/jni/src/ggml/whisper.cpp`). |
+| `java/src/org/futo/inputmethod/latin/voicetrain/UnsureWords.kt` | Pure Kotlin: aligns the beams word by word and returns the spans to underline. Applied in `ActionInputTransactionIME.markUnsure`. |
 | `java/src/org/futo/inputmethod/latin/uix/settings/pages/VoiceInput.kt` | The "Save dictations for training" switch and the Export and Delete all row. |
 
 Samples are stored in `<external files dir>/voicetrain/` as `<id>.wav` (16 kHz

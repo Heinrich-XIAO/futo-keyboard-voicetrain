@@ -71,6 +71,7 @@ class DictationCapture(private val service: InputMethodService) {
             sampleRate = RECOGNITION_SAMPLE_RATE,
             modelOutput = result.text,
             tokens = result.tokens,
+            alternatives = result.alternatives,
             packageName = start.field.packageName,
             insertion = DictationInsertion(start.textBefore, committedText, start.textAfter)
         )

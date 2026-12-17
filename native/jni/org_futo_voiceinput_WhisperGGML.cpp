@@ -240,9 +240,15 @@ static jobjectArray WhisperGGML_infer(JNIEnv *env, jobject instance, jlong handl
         output = "<>CANCELLED<> flag";
     }
 
+    std::vector<std::string> alternatives;
+    for (int i = 0; i < whisper_full_n_alternatives(state->context); i++) {
+        alternatives.emplace_back(whisper_full_get_alternative_text(state->context, i));
+    }
+
     if(output.rfind("<>CANCELLED<>", 0) == 0) {
         token_texts.clear();
         token_probs.clear();
+        alternatives.clear();
     }
 
     const auto n_kept = (jsize)token_texts.size();
@@ -258,10 +264,20 @@ static jobjectArray WhisperGGML_infer(JNIEnv *env, jobject instance, jlong handl
     jfloatArray jtoken_probs = env->NewFloatArray(n_kept);
     env->SetFloatArrayRegion(jtoken_probs, 0, n_kept, token_probs.data());
 
-    jobjectArray result = env->NewObjectArray(3, env->FindClass("java/lang/Object"), nullptr);
+    const auto n_alternatives = (jsize)alternatives.size();
+    jobjectArray jalternatives = env->NewObjectArray(n_alternatives, env->FindClass("java/lang/String"), nullptr);
+    for (jsize i = 0; i < n_alternatives; i++) {
+        env->PushLocalFrame(16);
+        jobject jtext = env->PopLocalFrame(string2jstring(env, alternatives[i].c_str()));
+        env->SetObjectArrayElement(jalternatives, i, jtext);
+        env->DeleteLocalRef(jtext);
+    }
+
+    jobjectArray result = env->NewObjectArray(4, env->FindClass("java/lang/Object"), nullptr);
     env->SetObjectArrayElement(result, 0, string2jstring(env, output.c_str()));
     env->SetObjectArrayElement(result, 1, jtoken_texts);
     env->SetObjectArrayElement(result, 2, jtoken_probs);
+    env->SetObjectArrayElement(result, 3, jalternatives);
     return result;
 }
 
