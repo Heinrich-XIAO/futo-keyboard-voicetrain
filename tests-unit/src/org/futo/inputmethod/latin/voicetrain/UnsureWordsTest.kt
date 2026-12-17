@@ -87,4 +87,10 @@ class UnsureWordsTest {
             UnsureWords.find("see it", listOf("sea it"), tokens)
         )
     }
+
+    @Test
+    fun anUnsurePunctuationMarkDoesNotFlagTheWordBeforeIt() {
+        val tokens = listOf(token(" creek", 0.9f), token(",", 0.43f, " and" to 0.53f), token(" and", 0.99f))
+        assertEquals(emptyList<UnsureSpan>(), UnsureWords.find("creek, and", emptyList(), tokens))
+    }
 }

@@ -85,7 +85,8 @@ object UnsureWords {
             } else {
                 emptyList()
             }
-            HeardWord(word, group.minOf { it.p }, alternatives)
+            // An unsure comma after a word says nothing about the word.
+            HeardWord(word, letterTokens.minOfOrNull { it.p } ?: 1f, alternatives)
         }
     }
 
