@@ -16,5 +16,5 @@
     <string name="voice_input_settings_upload_done">Uploaded %1$d samples</string>
     <string name="voice_input_settings_upload_failed">Uploaded %1$d, then failed: %2$s</string>
     <string name="voice_input_settings_underline_unsure">Underline unsure words</string>
-    <string name="voice_input_settings_underline_unsure_subtitle">After dictation, underlines words the model also heard another way. Tap one to pick what it might have been. Works in most standard text fields.</string>
+    <string name="voice_input_settings_underline_unsure_subtitle">After dictation, underlines words the model was unsure of or also heard another way. Tap one to pick what it might have been. Works in most standard text fields.</string>
 </resources>

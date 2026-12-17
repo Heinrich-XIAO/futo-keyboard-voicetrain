@@ -112,6 +112,9 @@ class ActionInputTransactionIME(val helper: IMEHelper) : IMEInterface, ActionInp
      * Rewrites each unsure word with a SuggestionSpan, which the editor underlines and turns into
      * a tap-to-replace menu. The wrapper above types only the changed characters, which would drop
      * spans, so this goes back over the committed text on the plain connection.
+     *
+     * FLAG_MISSPELLED is what makes the editor drop the underline once a suggestion is picked;
+     * with FLAG_EASY_CORRECT alone it keeps underlining the replacement.
      */
     private fun markUnsure(text: String, unsure: List<UnsureSpan>) {
         val target = helper.getCurrentInputConnection() ?: return
@@ -125,7 +128,7 @@ class ActionInputTransactionIME(val helper: IMEHelper) : IMEInterface, ActionInp
         for (span in unsure) {
             val word = SpannableString(text.substring(span.start, span.end))
             word.setSpan(
-                SuggestionSpan(helper.context, null, span.suggestions.toTypedArray(), SuggestionSpan.FLAG_EASY_CORRECT, null),
+                SuggestionSpan(helper.context, null, span.suggestions.toTypedArray(), SuggestionSpan.FLAG_EASY_CORRECT or SuggestionSpan.FLAG_MISSPELLED, null),
                 0, word.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE
             )
             target.setComposingRegion(base + span.start, base + span.end)

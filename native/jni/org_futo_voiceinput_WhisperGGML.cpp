@@ -213,6 +213,9 @@ static jobjectArray WhisperGGML_infer(JNIEnv *env, jobject instance, jlong handl
     std::string output = "";
     std::vector<std::string> token_texts;
     std::vector<jfloat> token_probs;
+    // Three slots per kept token; an empty text marks an unused slot.
+    std::vector<std::string> token_alt_texts;
+    std::vector<jfloat> token_alt_probs;
     const int n_segments = whisper_full_n_segments(state->context);
     // Special and timestamp tokens all have ids at or above end-of-text.
     const whisper_token first_special_token = whisper_token_eot(state->context);
@@ -227,6 +230,13 @@ static jobjectArray WhisperGGML_infer(JNIEnv *env, jobject instance, jlong handl
             if(whisper_full_get_token_id(state->context, i, j) >= first_special_token) continue;
             token_texts.emplace_back(whisper_full_get_token_text(state->context, i, j));
             token_probs.push_back(whisper_full_get_token_p(state->context, i, j));
+
+            const whisper_token_data data = whisper_full_get_token_data(state->context, i, j);
+            for (int k = 0; k < 3; k++) {
+                const bool used = k < data.n_alt;
+                token_alt_texts.emplace_back(used ? whisper_token_to_str(state->context, data.alt_id[k]) : "");
+                token_alt_probs.push_back(used ? data.alt_p[k] : 0.0f);
+            }
         }
     }
 
@@ -248,6 +258,8 @@ static jobjectArray WhisperGGML_infer(JNIEnv *env, jobject instance, jlong handl
     if(output.rfind("<>CANCELLED<>", 0) == 0) {
         token_texts.clear();
         token_probs.clear();
+        token_alt_texts.clear();
+        token_alt_probs.clear();
         alternatives.clear();
     }
 
@@ -273,11 +285,24 @@ static jobjectArray WhisperGGML_infer(JNIEnv *env, jobject instance, jlong handl
         env->DeleteLocalRef(jtext);
     }
 
-    jobjectArray result = env->NewObjectArray(4, env->FindClass("java/lang/Object"), nullptr);
+    const auto n_alt_slots = (jsize)token_alt_texts.size();
+    jobjectArray jtoken_alt_texts = env->NewObjectArray(n_alt_slots, env->FindClass("java/lang/String"), nullptr);
+    for (jsize i = 0; i < n_alt_slots; i++) {
+        env->PushLocalFrame(16);
+        jobject jtext = env->PopLocalFrame(string2jstring(env, token_alt_texts[i].c_str()));
+        env->SetObjectArrayElement(jtoken_alt_texts, i, jtext);
+        env->DeleteLocalRef(jtext);
+    }
+    jfloatArray jtoken_alt_probs = env->NewFloatArray(n_alt_slots);
+    env->SetFloatArrayRegion(jtoken_alt_probs, 0, n_alt_slots, token_alt_probs.data());
+
+    jobjectArray result = env->NewObjectArray(6, env->FindClass("java/lang/Object"), nullptr);
     env->SetObjectArrayElement(result, 0, string2jstring(env, output.c_str()));
     env->SetObjectArrayElement(result, 1, jtoken_texts);
     env->SetObjectArrayElement(result, 2, jtoken_probs);
     env->SetObjectArrayElement(result, 3, jalternatives);
+    env->SetObjectArrayElement(result, 4, jtoken_alt_texts);
+    env->SetObjectArrayElement(result, 5, jtoken_alt_probs);
     return result;
 }
 

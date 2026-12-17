@@ -4841,6 +4841,26 @@ static void whisper_process_logits(
 #endif
 }
 
+static void whisper_fill_alternatives(const whisper_vocab & vocab, const std::vector<float> & probs, whisper_token_data & token) {
+    token.n_alt = 0;
+    if (token.id >= vocab.token_eot) return;
+
+    for (int i = 0; i < vocab.token_eot; ++i) {
+        const float p = probs[i];
+        if (i == token.id || !(p > 0.0f)) continue;
+        if (token.n_alt == 3 && p <= token.alt_p[2]) continue;
+
+        int pos = token.n_alt < 3 ? token.n_alt++ : 2;
+        while (pos > 0 && token.alt_p[pos - 1] < p) {
+            token.alt_p[pos] = token.alt_p[pos - 1];
+            token.alt_id[pos] = token.alt_id[pos - 1];
+            pos--;
+        }
+        token.alt_p[pos] = p;
+        token.alt_id[pos] = i;
+    }
+}
+
 static whisper_token_data whisper_sample_token(
         whisper_context & ctx,
         const whisper_decoder & decoder,
@@ -4896,6 +4916,8 @@ static whisper_token_data whisper_sample_token(
         result.tid = result.id;
         result.pt  = result.p;
     }
+
+    whisper_fill_alternatives(vocab, probs, result);
 
     return result;
 }
@@ -4970,6 +4992,8 @@ static std::vector<whisper_token_data> whisper_sample_token_topk(
             result[i].tid = result[i].id;
             result[i].pt  = result[i].p;
         }
+
+        whisper_fill_alternatives(vocab, probs, result[i]);
     }
 
     return result;

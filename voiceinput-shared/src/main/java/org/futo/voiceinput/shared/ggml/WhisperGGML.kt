@@ -5,6 +5,7 @@ import kotlinx.coroutines.DelicateCoroutinesApi
 import kotlinx.coroutines.newSingleThreadContext
 import kotlinx.coroutines.withContext
 import org.futo.voiceinput.shared.types.InferenceOutput
+import org.futo.voiceinput.shared.types.TokenAlternative
 import org.futo.voiceinput.shared.types.TranscriptToken
 import java.nio.Buffer
 
@@ -74,9 +75,17 @@ class WhisperGGML(
         } else {
             val tokenTexts = output[1] as Array<*>
             val tokenProbs = output[2] as FloatArray
+            val altTexts = output[4] as Array<*>
+            val altProbs = output[5] as FloatArray
             return@withContext InferenceOutput(
                 text = result,
-                tokens = tokenTexts.indices.map { TranscriptToken(tokenTexts[it] as String, tokenProbs[it]) },
+                tokens = tokenTexts.indices.map { i ->
+                    val alternatives = (0 until 3).mapNotNull { k ->
+                        val text = altTexts[i * 3 + k] as String
+                        if (text.isEmpty()) null else TokenAlternative(text, altProbs[i * 3 + k])
+                    }
+                    TranscriptToken(tokenTexts[i] as String, tokenProbs[i], alternatives)
+                },
                 alternatives = (output[3] as Array<*>).map { (it as String).trim() }
             )
         }

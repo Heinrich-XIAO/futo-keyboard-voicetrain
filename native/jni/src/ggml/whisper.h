@@ -103,6 +103,11 @@ typedef struct whisper_token_data {
     int64_t t1;        //   end time of the token
 
     float vlen;        // voice length of the token
+
+    // the most likely other text tokens at this step, most likely first
+    int           n_alt;
+    whisper_token alt_id[3];
+    float         alt_p[3];
 } whisper_token_data;
 
 typedef struct whisper_model_loader {

@@ -10,11 +10,11 @@ normal use produces labeled data with real background noise.
 
 1. **Collect** (built, tested on an emulator): save every dictation as audio,
    transcript, per-token confidence and the user's edit.
-2. **Flag unsure words** (built): after a dictation, words where Whisper's
-   runner-up beams disagree with the best beam get a `SuggestionSpan`, which
-   standard text fields underline and turn into a tap-to-replace menu. No
-   confidence threshold is used yet: choose one from real data, then also flag
-   low-probability words that every beam agreed on.
+2. **Flag unsure words** (built): after a dictation, a word is underlined when
+   a runner-up beam heard it differently, or when its least likely token is
+   below `UnsureWords.LOW_PROBABILITY` (0.5, a guess). The tap menu offers the
+   other beams' words and the tokens Whisper nearly chose. The threshold still
+   has to be set from real data: each sample's `tokens` now carry `alt`.
 3. **Fine-tune** Whisper on the collected data, with label smoothing. The app
    shortens the audio window for short clips (`audio_ctx` in
    `native/jni/org_futo_voiceinput_WhisperGGML.cpp`), so a stock Whisper

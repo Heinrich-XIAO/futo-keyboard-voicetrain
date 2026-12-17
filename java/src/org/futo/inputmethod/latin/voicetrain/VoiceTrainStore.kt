@@ -160,7 +160,9 @@ object VoiceTrainStore {
             put("committedText", sample.insertion.committedText)
             put("tokens", JSONArray().apply {
                 sample.tokens.forEach { token ->
-                    put(JSONObject().put("text", token.text).put("p", token.p.toDouble()))
+                    put(JSONObject().put("text", token.text).put("p", token.p.toDouble()).put("alt", JSONArray().apply {
+                        token.alternatives.forEach { put(JSONObject().put("text", it.text).put("p", it.p.toDouble())) }
+                    }))
                 }
             })
             put("alternatives", JSONArray(sample.alternatives))

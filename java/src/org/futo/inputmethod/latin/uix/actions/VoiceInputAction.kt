@@ -273,7 +273,7 @@ private class VoiceInputActionWindow(
         manager.getLifecycleScope().launch(Dispatchers.Main) {
             val sanitized = ModelOutputSanitizer.sanitize(result.text, inputTransaction.textContext)
             val unsure = if (context.getSetting(UNDERLINE_UNSURE_WORDS)) {
-                UnsureWords.find(sanitized, result.alternatives)
+                UnsureWords.find(sanitized, result.alternatives, result.tokens)
             } else {
                 emptyList()
             }
