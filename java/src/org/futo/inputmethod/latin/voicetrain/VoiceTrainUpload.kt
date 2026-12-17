@@ -20,14 +20,14 @@ sealed class UploadReport {
     data class Failed(val sent: Int, val error: String) : UploadReport()
 }
 
-/** Ids whose label is final and that have not reached the server yet, oldest first. */
-internal fun finishedNotUploaded(fileNames: Collection<String>, labelOf: (String) -> String?): List<String> {
+/** Ids of complete samples that are ready and have not reached the server yet, oldest first. */
+internal fun finishedNotUploaded(fileNames: Collection<String>, isReady: (String) -> Boolean): List<String> {
     val names = fileNames.toSet()
     return names
         .filter { it.endsWith(".json") }
         .map { it.removeSuffix(".json") }
         .filter { "$it.wav" in names && "$it$UPLOADED_SUFFIX" !in names }
-        .filter { id -> labelOf(id).let { it != null && it != DictationLabel.PENDING.name } }
+        .filter(isReady)
         .sorted()
 }
 

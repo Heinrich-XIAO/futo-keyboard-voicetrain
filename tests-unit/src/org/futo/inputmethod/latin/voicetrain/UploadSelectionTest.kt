@@ -4,17 +4,15 @@ import org.junit.Assert.assertEquals
 import org.junit.Test
 
 class UploadSelectionTest {
-    private val labels = mapOf("a" to "EDITED", "b" to "PENDING", "c" to "UNEDITED", "d" to "LOST")
-
     @Test
-    fun sendsFinishedSamplesThatAreNotUploadedYet() {
+    fun sendsReadySamplesThatAreNotUploadedYet() {
         val files = listOf("a.json", "a.wav", "b.json", "b.wav", "c.json", "c.wav", "c.uploaded", "d.json", "d.wav")
-        assertEquals(listOf("a", "d"), finishedNotUploaded(files) { labels[it] })
+        assertEquals(listOf("a", "d"), finishedNotUploaded(files) { it != "b" })
     }
 
     @Test
-    fun skipsSamplesMissingAudioOrUnreadable() {
-        val files = listOf("a.json", "c.json.tmp", "e.json", "e.wav")
-        assertEquals(emptyList<String>(), finishedNotUploaded(files) { labels[it] })
+    fun skipsSamplesMissingAudioOrHalfWritten() {
+        val files = listOf("a.json", "c.json.tmp", "c.wav")
+        assertEquals(emptyList<String>(), finishedNotUploaded(files) { true })
     }
 }

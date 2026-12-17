@@ -54,7 +54,11 @@ object VoiceTrainStore {
     fun update(context: Context, sample: DictationSample) {
         val dir = directory(context) ?: return
         writer.execute {
-            if (File(dir, "${sample.id}.wav").exists()) writeJson(dir, sample)
+            if (File(dir, "${sample.id}.wav").exists()) {
+                writeJson(dir, sample)
+                // The row changed, so a copy already on the server is out of date.
+                File(dir, "${sample.id}$UPLOADED_SUFFIX").delete()
+            }
         }
     }
 
@@ -69,8 +73,12 @@ object VoiceTrainStore {
 
     fun idsToUpload(context: Context): List<String> = onWriter {
         val dir = directory(context) ?: return@onWriter emptyList()
+        val staleBefore = System.currentTimeMillis() - STALE_PENDING_MS
         finishedNotUploaded(dir.list().orEmpty().toList()) { id ->
-            runCatching { JSONObject(File(dir, "$id.json").readText()).optString("label") }.getOrNull()
+            val json = File(dir, "$id.json")
+            val label = runCatching { JSONObject(json.readText()).optString("label") }.getOrNull()
+            // A PENDING row left by a crash never gets a label; send it once it is clearly abandoned.
+            label != null && (label != DictationLabel.PENDING.name || json.lastModified() < staleBefore)
         }
     }
 
@@ -116,6 +124,7 @@ object VoiceTrainStore {
 
     // Must match the cache-path in res/xml/voicetrain_paths.xml.
     private const val EXPORT_DIR = "voicetrain-export"
+    private const val STALE_PENDING_MS = 60 * 60 * 1000L
 
     private fun <T> onWriter(block: () -> T): T = writer.submit(Callable { block() }).get()
 

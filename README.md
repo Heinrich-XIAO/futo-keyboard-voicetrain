@@ -15,7 +15,7 @@
 5. Open `<web app URL>?token=<token>` in a browser. It shows `{"ok":true,"samples":0}`.
 6. In the keyboard, open Settings, Voice Input, and paste `<web app URL>?token=<token>` into **Upload URL**. Tap **Upload now** to send the dictations already saved.
 
-The keyboard sends a dictation when its label is final. If a send fails, the next finished dictation or **Upload now** tries again. If you edit the script, deploy it again with **Manage deployments** so the URL stays the same.
+The keyboard sends a dictation when its label is final, or after an hour if it never got one. Dictations saved before you set the URL are sent too. If a send fails, the next finished dictation or **Upload now** tries again. If you edit the script, deploy it again with **Manage deployments** so the URL stays the same.
 
 The goal is to make a good modern keyboard that stays offline and doesn't spy on you. This keyboard is a fork of [LatinIME, The Android Open-Source Keyboard](https://android.googlesource.com/platform/packages/inputmethods/LatinIME), with significant changes made to it.
 
